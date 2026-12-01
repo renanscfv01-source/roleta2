@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de Roleta — Inteligência Adaptativa</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f33;--panel2:#1b2a43;--line:#2b3c59;--txt:#edf3ff;--muted:#a3b1c9;--a:#5eead4;--b:#60a5fa;--c:#c084fc;--gold:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#09111f,#111d31);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1200px;margin:auto;padding:22px 14px 55px}h1{font-size:clamp(24px,4vw,36px);margin:0 0 8px}h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.hint,.muted{color:var(--muted)}.hint{font-size:13px;line-height:1.55}.panel,.stat{background:rgba(20,31,51,.97);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.field select{width:100%;background:#0b1528;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--txt);font-size:15px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,.filebtn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:10px 13px;border-radius:10px;font-weight:650;cursor:pointer}button.primary{background:#0e766d;border-color:#1a9e91}button:disabled{opacity:.4;cursor:not-allowed}button:hover,.filebtn:hover{filter:brightness(1.15)}.status{padding:12px;border:1px solid #205b60;background:#0d2a31;border-radius:10px;margin:12px 0}.warn{border-color:#72531b;background:#302511;color:#ffe5a3}.bar{height:15px;border-radius:20px;overflow:hidden;display:flex;background:#273650;margin:10px 0}.bar span:nth-child(1){background:var(--a)}.bar span:nth-child(2){background:var(--b)}.bar span:nth-child(3){background:var(--c)}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:680px;font-size:13px}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted)}.tag{display:inline-block;border-radius:20px;padding:3px 8px;background:#263650;font-size:11px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.result{background:#0d192d;border:1px solid var(--line);border-radius:12px;padding:12px}.result strong{font-size:21px}.metric{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #263650;font-size:13px}.hidden{display:none!important}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#263650;font-size:11px}.good{color:var(--a)}.warntext{color:var(--gold)}.bad{color:var(--red)}.barline{height:7px;background:#263650;border-radius:8px;overflow:hidden;margin:5px 0 10px}.barline i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--a))}
+.quick-history{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.ball{min-width:38px;height:38px;border-radius:10px;background:#263650;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:750}
+.ball.latest{outline:2px solid var(--a);background:#12423e}
+.compact-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.compact-card{background:#0d192d;border:1px solid var(--line);border-radius:11px;padding:10px;min-width:0}
+.compact-card strong{font-size:19px}
+.compact-card .sub{font-size:11px;color:var(--muted);line-height:1.4}
+.entry-row{display:grid;grid-template-columns:minmax(100px,180px) auto;gap:10px;align-items:end}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.history-head h3{margin:0}
+@media(max-width:480px){.compact-cols{grid-template-columns:1fr}.entry-row{grid-template-columns:1fr}.ball{min-width:34px;height:34px}}
+@media(max-width:760px){.grid,.two,.cards{grid-template-columns:1fr 1fr}.fields{grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr}.stat:last-child{grid-column:span 2}}@media(max-width:480px){.grid,.two,.cards{grid-template-columns:1fr}.stat:last-child{grid-column:auto}}
+</style>
+</head>
+<body><main>
+<h1>Painel de aprendizado adaptativo da roleta</h1>
+<p class="hint">Análise separada das colunas recente, penúltima e terceira distinta; pesquisa de sequências semelhantes; intervalos de retorno; repetição, alternância e cruzamento das evidências. O módulo percentual continua independente.</p>
+<div class="grid">
+ <div class="stat"><small>Rodadas registradas</small><strong id="count">0</strong></div>
+ <div class="stat"><small>Transições percentuais</small><strong id="transitions">0</strong></div>
+ <div class="stat"><small>Colunas distintas recentes</small><strong id="distinct">—</strong></div>
+</div>
+<section class="panel">
+<h2>1. Inserir número na roleta</h2>
+<p class="hint">Digite somente o número que acabou de sair e pressione Enter ou toque em inserir. O resultado entra automaticamente no histórico abaixo.</p>
+<div class="entry-row">
+ <div class="field"><label>Número sorteado (0–36)</label><input id="number" type="number" min="0" max="36" step="1" placeholder="Ex.: 17" inputmode="numeric"></div>
+ <button class="primary" id="save">＋ Inserir número na roleta</button>
+</div>
+<div class="history-head" style="margin-top:18px"><h3>Histórico da roleta</h3><span class="pill" id="historyCount">0 números</span></div>
+<div id="numberHistory" class="quick-history"><span class="hint">Os números inseridos aparecerão aqui.</span></div>
+<div class="actions">
+ <button id="undo">Desfazer último número</button>
+ <button id="export">Exportar JSON</button>
+ <button id="csv">Exportar CSV</button>
+ <label class="filebtn">Importar JSON<input id="import" type="file" accept="application/json" class="hidden"></label>
+ <button id="reset">Apagar histórico</button>
+</div>
+<details style="margin-top:14px">
+ <summary class="hint" style="cursor:pointer">Configuração manual dos percentuais (opcional)</summary>
+ <p class="hint">Os percentuais continuam sendo registrados manualmente. Se não quiser atualizá-los a cada giro, os valores atuais serão mantidos.</p>
+ <div class="fields">
+  <div class="field"><label>Coluna 1 (%)</label><input id="p1" type="number" min="0" max="100" step=".1" value="34"></div>
+  <div class="field"><label>Coluna 2 (%)</label><input id="p2" type="number" min="0" max="100" step=".1" value="33"></div>
+  <div class="field"><label>Coluna 3 (%)</label><input id="p3" type="number" min="0" max="100" step=".1" value="33"></div>
+  <div class="field"><label>Total</label><input id="sumDisplay" value="100%" disabled></div>
+ </div>
+ <div class="bar" id="bar"><span style="width:34%"></span><span style="width:33%"></span><span style="width:33%"></span></div>
+ <div class="legend"><span><i class="dot" style="background:var(--a)"></i>C1</span><span><i class="dot" style="background:var(--b)"></i>C2</span><span><i class="dot" style="background:var(--c)"></i>C3</span><b id="sum">Total: 100%</b></div>
+ <div class="actions"><button id="pctSuggest">Sugerir percentuais</button><button id="applyPct" disabled>Aplicar sugestão</button><button id="clearPct">Limpar sugestão</button></div>
+ <p class="hint" id="phase">Registre manualmente as primeiras 20 rodadas para formar a base percentual.</p><div id="pctBox" class="status hidden"></div>
+</details>
+</section>
+
+<section class="panel">
+<h2>2. Visão rápida das colunas</h2>
+<p class="hint">As três posições, o tempo de ausência e os intervalos históricos ficam juntos em um único quadro compacto.</p>
+<div id="recentCols" class="compact-cols"></div>
+<div class="result" style="margin-top:9px"><h3>Sugestões automáticas de colunas</h3><div id="columnSuggestions" class="hint">Insira resultados para formar as sugestões com base no histórico.</div></div>
+<div class="result" style="margin-top:9px"><h3>Intervalos anteriores de retorno</h3><div id="gaps" class="hint"></div></div>
+<div class="result" style="margin-top:9px"><h3>Repetição e alternância recentes</h3><div id="behavior" class="hint"></div></div>
+</section>
+
+<section class="panel">
+<h2>3. Relatórios separados por situação</h2>
+<div class="fields">
+ <div class="field"><label>Qual situação analisar?</label><select id="reportTarget"><option value="recent">Coluna recente</option><option value="penultimate">Coluna penúltima</option><option value="third">Terceira coluna distinta</option><option value="all">Comparar as três situações</option><option value="number">Número específico</option></select></div>
+ <div class="field"><label>Contexto para comparar</label><select id="contextSize"><option value="3">Últimos 3 resultados</option><option value="4" selected>Últimos 4 resultados</option><option value="5">Últimos 5 resultados</option></select></div>
+ <div class="field"><label>O que comparar</label><select id="matchMode"><option value="columns">Colunas (preserva repetições)</option><option value="numbers">Números exatos</option></select></div>
+ <div class="field"><label>Semelhança mínima</label><select id="threshold"><option value="40">40% — mais abrangente</option><option value="55" selected>55% — equilibrada</option><option value="70">70% — mais rigorosa</option><option value="85">85% — muito rigorosa</option></select></div>
+</div>
+<div class="field" id="numberSearchField" style="margin-top:10px"><label>Pesquisar número específico</label><select id="chosenNumber"><option value="">Selecione</option></select></div>
+<div class="actions"><button class="primary" id="runSelected">Analisar situação selecionada</button></div>
+<p class="hint">A semelhança é calculada posição por posição: uma sequência que difere em uma posição pode continuar sendo uma correspondência parcial. A análise também lista ocorrências anteriores repetidas da mesma coluna, sem descartá-las.</p>
+<div id="reports" class="cards"></div>
+<div id="numberReport" class="status hidden"></div>
+</section>
+
+<section class="panel">
+<h2>4. Cruzamento final das evidências</h2>
+<p class="hint">Este quadro é calculado depois dos três relatórios. Mantém as evidências de cada situação separadas e depois soma apenas as frequências observadas para mostrar quais colunas aparecem com maior frequência nos exemplos semelhantes.</p>
+<div id="crossReport" class="hint">Atualize os relatórios para calcular o cruzamento.</div>
+</section>
+
+<section class="panel">
+<h2>5. Aprendizado percentual — alterações vs. anterior</h2>
+<p class="hint">Módulo independente: compara as variações percentuais C1/C2/C3 entre rodadas, registra se cada coluna subiu (↑), desceu (↓) ou manteve (→), e aprende também com essas direções. Sugestões percentuais não determinam as análises das colunas.</p>
+<div id="pctDiagnostics" class="hint">Ainda não há dados suficientes.</div>
+</section>
+
+<section class="panel">
+<h2>6. Histórico completo de aprendizado</h2>
+<p class="hint">Ordem do mais recente para o mais antigo. Cada linha guarda o número, a coluna, os percentuais C1/C2/C3, a variação em pontos percentuais e a direção de cada alteração: subiu, desceu ou manteve. Essas direções alimentam o aprendizado automático.</p>
+<div class="tablewrap"><table><thead><tr><th>Rodada</th><th>Número</th><th>Coluna</th><th>C1 %</th><th>C2 %</th><th>C3 %</th><th>Alterações vs. rodada anterior</th><th>Alternância C1/C2/C3</th><th>Origem</th></tr></thead><tbody id="history"></tbody></table></div>
+</section>
+<section class="panel"><h2>Como interpretar</h2><p class="hint">As frequências e semelhanças descrevem somente os registros inseridos. Um padrão histórico semelhante não garante repetição futura; a ausência de uma coluna não aumenta, por si só, sua chance matemática no próximo giro. Use as amostras, contagens e divergências para avaliar os dados, não como certeza.</p></section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),KEY='roleta_adaptativa_roleta_v4';
+let rows=[],pctSuggestion=null,lastReports=[];
+const sum=a=>a.reduce((x,y)=>x+y,0),fmt=x=>(Math.round(x*10)/10).toFixed(1);
+const col=n=>n===0?0:((n-1)%3)+1;
+const valid=r=>r&&Number.isInteger(r.number)&&r.number>=0&&r.number<=36&&Array.isArray(r.p)&&r.p.length===3&&r.p.every(x=>Number.isFinite(x)&&x>=0&&x<=100)&&Math.abs(sum(r.p)-100)<.11;
+function persist(){localStorage.setItem(KEY,JSON.stringify({version:6,rows}));}
+function load(){
+ try{
+  let raw=localStorage.getItem(KEY);
+  if(!raw)raw=localStorage.getItem('roleta_adaptativa_roleta_v3')||localStorage.getItem('roleta_adaptativa_roleta_v2')||localStorage.getItem('roleta_adaptativa_completa_v2')||localStorage.getItem('roleta_aprendizado_v1');
+  let x=JSON.parse(raw||'{}');
+  if(Array.isArray(x.rows))rows=x.rows.filter(valid);else if(Array.isArray(x))rows=x.filter(valid);
+  if(rows.length)persist();
+ }catch(e){rows=[]}
+}
+function delta(i){if(!i)return [0,0,0];const saved=rows[i].changes;if(Array.isArray(saved)&&saved.length===3)return saved;return rows[i].p.map((v,k)=>v-rows[i-1].p[k])}
+function direction(v){return v>0.05?'SUBIU':v< -0.05?'DESCEU':'MANTEVE'}
+function directionSymbol(v){return v>0.05?'↑':v< -0.05?'↓':'→'}
+function alternations(i){return i===0?[0,0,0]:delta(i)}
+function alternationHtml(i){return alternations(i).map((v,k)=>`<span class="tag" title="C${k+1}: ${direction(v)} ${fmt(Math.abs(v))} pontos percentuais">C${k+1} ${directionSymbol(v)} ${direction(v)}</span>`).join(' ')}
+function norm(a){a=a.map(v=>Math.max(0,v));let s=sum(a);if(!s)return [33.3,33.3,33.4];let z=a.map(v=>v*100/s);z[2]=100-z[0]-z[1];return z}
+function updateBar(){let p=['p1','p2','p3'].map(x=>Number($(x).value)||0);$('bar').innerHTML=p.map(v=>`<span style="width:${Math.max(0,Math.min(100,v))}%"></span>`).join('');$('sum').textContent='Total: '+fmt(sum(p))+'%';$('sum').style.color=Math.abs(sum(p)-100)<.11?'var(--a)':'var(--gold)';if($('sumDisplay'))$('sumDisplay').value=fmt(sum(p))+'%'}
+function distinctRecent(){let seen=new Set(),out=[];for(let i=rows.length-1;i>=0;i--){let c=col(rows[i].number);if(c&&!seen.has(c)){seen.add(c);out.push({c,n:rows[i].number,i,age:rows.length-1-i})}}return out}
+function lastOccurrence(c,before=rows.length){for(let i=before-1;i>=0;i--)if(col(rows[i].number)===c)return i;return -1}
+function intervals(c){let inds=[];for(let i=0;i<rows.length;i++)if(col(rows[i].number)===c)inds.push(i);let gaps=[];for(let j=1;j<inds.length;j++)gaps.push(inds[j]-inds[j-1]-1);return {inds,gaps}}
+function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+function median(a){if(!a.length)return null;let b=[...a].sort((x,y)=>x-y);return b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2}
+function distribution(a){let m={};a.forEach(x=>m[x]=(m[x]||0)+1);return Object.entries(m).sort((x,y)=>Number(x[0])-Number(y[0])).map(([gap,count])=>({gap:Number(gap),count,rate:count/a.length}))}
+function sequence(end,k,kind){let a=[];for(let i=end-k+1;i<=end;i++){if(i<0)return null;a.push(kind==='numbers'?rows[i].number:col(rows[i].number))}return a}
+function sim(a,b){if(!a||!b||a.length!==b.length)return 0;let score=0;for(let i=0;i<a.length;i++){if(a[i]===b[i])score+=1;else if(a[i]===0||b[i]===0)score+=0;}return score/a.length}
+function labelSeq(a,kind){return a?a.map(x=>kind==='numbers'?String(x):(x?'C'+x:'Zero')).join(' → '):'—'}
+function analyzeAnchor(anchor,k,kind,threshold,title){
+ if(!anchor)return {title,anchor:null,matches:[],html:`<div class="result"><h3>${title}</h3><p class="hint">Ainda não há uma coluna distinta suficiente no histórico para esta posição.</p></div>`};
+ const current=sequence(anchor.i,k,kind);
+ const all=[];
+ for(let i=k-1;i<anchor.i;i++){
+  if(col(rows[i].number)!==anchor.c)continue;
+  const prior=sequence(i,k,kind),similarity=sim(current,prior);
+  if(similarity*100+0.001<threshold)continue;
+  const next=i+1<rows.length?{number:rows[i+1].number,column:col(rows[i+1].number),index:i+1}:null;
+  let returnIndex=-1;for(let j=i+1;j<rows.length;j++){if(col(rows[j].number)===anchor.c){returnIndex=j;break}}
+  all.push({index:i,number:rows[i].number,prior,similarity,next,returnGap:returnIndex<0?null:returnIndex-i-1,repeatNext:!!next&&next.column===anchor.c,alternated:!!next&&next.column!==0&&next.column!==anchor.c});
+ }
+ all.sort((a,b)=>b.similarity-a.similarity||b.index-a.index);
+ const nextCounts=[0,0,0,0];all.forEach(m=>{if(m.next)nextCounts[m.next.column]++});
+ const nextTotal=nextCounts.reduce((a,b)=>a+b,0);
+ const nextRank=[1,2,3].map(c=>({c,n:nextCounts[c],pct:nextTotal?nextCounts[c]/nextTotal*100:0})).sort((a,b)=>b.n-a.n);
+ const returnGaps=all.filter(m=>m.returnGap!==null).map(m=>m.returnGap);
+ const dist=distribution(returnGaps),avg=mean(returnGaps),med=median(returnGaps);
+ const currentAbsence=rows.length-1-anchor.i;
+ let comparison='Sem dados suficientes para comparar o intervalo atual.';
+ if(avg!==null){comparison=currentAbsence>avg?'O intervalo atual está acima da média histórica observada.':currentAbsence<avg?'O intervalo atual está abaixo da média histórica observada.':'O intervalo atual está igual à média histórica observada.'}
+ const repeats=all.filter(m=>m.repeatNext).length,alternations=all.filter(m=>m.alternated).length;
+ const nextHtml=nextRank.map(x=>`<div class="metric"><span>C${x.c} veio em seguida</span><b>${x.n} vez(es) · ${fmt(x.pct)}%</b></div>`).join('');
+ const distHtml=dist.length?dist.map(x=>`<div class="metric"><span>${x.gap} giro(s) até retornar</span><b>${x.count} vez(es) · ${fmt(x.rate*100)}%</b></div>`).join(''):'<p class="hint">Ainda não há intervalos de retorno suficientes nas correspondências.</p>';
+ const sampleHtml=all.length?all.slice(0,12).map(m=>`<tr><td>${rows.length-m.index}</td><td>${m.number}</td><td>${labelSeq(m.prior,kind)}</td><td>${m.similarity*100}%</td><td>${m.next?m.next.number+' · '+(m.next.column?'C'+m.next.column:'Zero'):'Sem próximo registro'}</td><td>${m.returnGap===null?'Ainda não retornou':m.returnGap+' giro(s)'}</td></tr>`).join(''):'<tr><td colspan="6">Nenhuma ocorrência semelhante encontrada com esse limite.</td></tr>';
+ const html=`<div class="result">
+ <h3>${title}</h3>
+ <div class="metric"><span>Coluna e número de referência</span><b>${anchor.n} · C${anchor.c}</b></div>
+ <div class="metric"><span>Posição no histórico (mais recente = 1)</span><b>${rows.length-anchor.i}</b></div>
+ <div class="metric"><span>Giros desde a última ocorrência</span><b>${currentAbsence}</b></div>
+ <div class="metric"><span>Contexto atual</span><b>${labelSeq(current,kind)}</b></div>
+ <div class="metric"><span>Ocorrências semelhantes encontradas</span><b>${all.length}</b></div>
+ <h3 style="margin-top:14px">O que veio depois</h3>${nextHtml||'<p class="hint">Sem resultados seguintes.</p>'}
+ <p class="hint">Repetição imediata da mesma coluna: <b>${repeats}</b> · Alternância para outra coluna: <b>${alternations}</b>.</p>
+ <h3>Intervalos de retorno da coluna C${anchor.c}</h3>
+ <div class="metric"><span>Média dos intervalos semelhantes</span><b>${avg===null?'—':fmt(avg)+' giros'}</b></div>
+ <div class="metric"><span>Mediana</span><b>${med===null?'—':fmt(med)+' giros'}</b></div>
+ ${distHtml}<p class="hint">${comparison} Isso descreve a amostra, não significa que a coluna esteja matematicamente “devendo” aparecer.</p>
+ <h3>Ocorrências históricas comparadas</h3>
+ <div class="tablewrap"><table><thead><tr><th>Posição</th><th>Número</th><th>Contexto anterior</th><th>Semelhança</th><th>Próximo resultado</th><th>Retorno da coluna</th></tr></thead><tbody>${sampleHtml}</tbody></table></div>
+ </div>`;
+ return {title,anchor,matches:all,nextCounts,html};
+}
+function buildReports(target='all'){
+ const d=distinctRecent(),k=Number($('contextSize').value),kind=$('matchMode').value,threshold=Number($('threshold').value);
+ const defs=[['recent','Coluna recente',d[0]],['penultimate','Penúltima coluna distinta',d[1]],['third','Terceira coluna distinta',d[2]]];
+ const chosen=target==='all'?defs:defs.filter(x=>x[0]===target);
+ lastReports=chosen.map(([id,title,a])=>analyzeAnchor(a,k,kind,threshold,title));
+ $('reports').innerHTML=lastReports.map(r=>r.html).join('');
+ renderCross();
+}
+function renderCross(){
+ if(!lastReports.length){$('crossReport').textContent='Atualize os relatórios para calcular o cruzamento.';return}
+ let totals=[0,0,0,0],sources=[];
+ lastReports.forEach(r=>{let counts=r.nextCounts||[0,0,0,0],n=counts.reduce((a,b)=>a+b,0);sources.push(`<div class="metric"><span>${r.title}</span><b>${n} próxima(s) ocorrência(s) comparável(is)</b></div>`);counts.forEach((v,i)=>totals[i]+=v)});
+ let total=totals.reduce((a,b)=>a+b,0),rank=[1,2,3].map(c=>({c,n:totals[c],pct:total?totals[c]/total*100:0})).sort((a,b)=>b.n-a.n);
+ $('crossReport').innerHTML=sources.join('')+'<h3 style="margin-top:14px">Frequência agregada — mantendo os relatórios individuais acima</h3>'+rank.map(x=>`<div class="metric"><span>Coluna ${x.c}</span><b>${x.n} ocorrência(s) · ${fmt(x.pct)}%</b></div><div class="barline"><i style="width:${x.pct}%"></i></div>`).join('')+`<p class="hint">Total de próximos resultados contabilizados: ${total}. Uma coluna pode aparecer em mais de uma situação de referência; portanto, este cruzamento é um resumo de evidências, não uma previsão independente.</p>`;
+}
+function suggestionAnalysis(){
+ const d=distinctRecent(),primary=d.slice(0,2),used=new Set(primary.map(x=>x.c));
+ const base=primary.map((x,i)=>({c:x.c,kind:'principal',reason:i===0?'Coluna do último resultado':'Segunda coluna distinta mais recente'}));
+ const context=sequence(rows.length-1,Math.min(4,rows.length),'columns');
+ let candidates=[];
+ for(let c=1;c<=3;c++){
+  if(used.has(c))continue;
+  const it=intervals(c),g=it.gaps,avg=mean(g),med=median(g),last=lastOccurrence(c),absence=last<0?rows.length:rows.length-1-last;
+  if(g.length<3||avg===null)continue;
+  const tolerance=Math.max(1.25,avg*.28),distance=Math.abs(absence-avg);
+  const near=distance<=tolerance&&absence>=avg*.72;
+  if(!near)continue;
+  let similar=0,followed=0;
+  const k=context?context.length:0,threshold=.5;
+  if(k>=2){
+   for(let i=k-1;i<rows.length-1;i++){
+    const prior=sequence(i,k,'columns');
+    if(sim(context,prior)>=threshold){similar++;if(col(rows[i+1].number)===c)followed++;}
+   }
+  }
+  const intervalScore=Math.max(0,1-distance/Math.max(tolerance,.01));
+  const contextScore=similar?followed/similar:0;
+  const score=intervalScore*.7+contextScore*.3;
+  candidates.push({c,avg,med,absence,gaps:g.length,similar,followed,score,contextScore});
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ return {base,third:candidates[0]||null,other:candidates};
+}
+function renderSuggestions(){
+ const el=$('columnSuggestions');if(!el)return;
+ const s=suggestionAnalysis();
+ if(!rows.length){el.textContent='Insira resultados para formar as sugestões com base no histórico.';return}
+ const tags=s.base.map((x,i)=>`<div class="metric"><span>Sugestão principal ${i+1}</span><b>C${x.c} · ${x.reason}</b></div>`).join('');
+ let third='';
+ if(s.third){const x=s.third;third=`<div class="status"><b>Possível terceira coluna: C${x.c}</b><div class="metric"><span>Ausência atual</span><b>${x.absence} giro(s)</b></div><div class="metric"><span>Média / mediana dos intervalos</span><b>${fmt(x.avg)} / ${fmt(x.med)} giros</b></div><div class="metric"><span>Intervalos históricos usados</span><b>${x.gaps}</b></div><div class="metric"><span>Contextos semelhantes</span><b>${x.similar} · C${x.c} veio depois em ${x.followed}</b></div><p class="hint">A terceira indicação foi exibida porque há amostra de intervalos e proximidade com o histórico, combinadas com a comparação de contextos. É uma leitura estatística, não previsão garantida.</p></div>`}
+ else{third='<p class="hint">Nenhuma terceira coluna atingiu os critérios mínimos de histórico e proximidade dos intervalos. Por enquanto, ficam somente as duas sugestões principais (quando ambas já estiverem identificadas).</p>'}
+ el.innerHTML=tags+third;
+}
+function renderTop(){
+ const d=distinctRecent();
+ $('distinct').textContent=d.length?d.map(x=>'C'+x.c).join(' → '):'—';
+ $('recentCols').innerHTML=[['Recente',d[0]],['Penúltima',d[1]],['Terceira distinta',d[2]]].map(([t,x])=>{
+  if(!x)return `<div class="compact-card"><span class="muted">${t}</span><br><strong>—</strong><div class="sub">Ainda não identificada</div></div>`;
+  let g=intervals(x.c).gaps,avg=mean(g),med=median(g),current=rows.length-1-x.i;
+  let cmp=avg===null?'Sem base de intervalos':current>avg?'Acima da média histórica':current<avg?'Abaixo da média histórica':'Igual à média histórica';
+  return `<div class="compact-card"><span class="muted">${t}</span><br><strong>${x.n} · C${x.c}</strong><div class="sub">Posição ${rows.length-x.i} · Ausência atual: ${current} giro(s)</div><div class="sub">Intervalos: ${g.length?g.join(', '):'sem dados'} · média ${avg===null?'—':fmt(avg)} · mediana ${med===null?'—':fmt(med)}</div><div class="sub">${cmp}</div></div>`;
+ }).join('');
+ $('gaps').innerHTML=[1,2,3].map(c=>{let i=lastOccurrence(c),current=i<0?null:rows.length-1-i;return `<div class="metric"><span>C${c}</span><b>${i<0?'Nunca apareceu':`há ${current} giro(s)`}</b></div>`}).join('');
+ const tail=rows.slice(-10).map(r=>col(r.number));let repeats=0,alternations=0,zeros=0;
+ for(let i=1;i<tail.length;i++){if(tail[i]===0||tail[i-1]===0){zeros++;continue}if(tail[i]===tail[i-1])repeats++;else alternations++}
+ $('behavior').innerHTML=`<div class="metric"><span>Últimas colunas</span><b>${tail.map(c=>c?'C'+c:'0').join(' → ')||'—'}</b></div><div class="metric"><span>Repetições consecutivas</span><b>${repeats}</b></div><div class="metric"><span>Alternâncias</span><b>${alternations}</b></div><div class="metric"><span>Transições com zero</span><b>${zeros}</b></div>`;
+ renderSuggestions();
+}
+function updateNumberOptions(){
+ let old=$('chosenNumber').value,seen=[...new Set(rows.map(r=>r.number))];
+ $('chosenNumber').innerHTML='<option value="">Selecione</option>'+seen.map(n=>`<option value="${n}">${n} · ${col(n)?'C'+col(n):'Zero'}</option>`).join('');
+ if(seen.includes(Number(old)))$('chosenNumber').value=old;
+}
+function analyzeChosenNumber(){
+ const n=Number($('chosenNumber').value);
+ if($('chosenNumber').value===''){alert('Selecione um número do histórico.');return}
+ let inds=[];rows.forEach((r,i)=>{if(r.number===n)inds.push(i)});
+ const c=col(n),k=Number($('contextSize').value),kind=$('matchMode').value,threshold=Number($('threshold').value);
+ let cards=inds.map(i=>analyzeAnchor({c,n,i},k,kind,threshold,`Ocorrência do número ${n} — posição ${i+1}`));
+ $('numberReport').classList.remove('hidden');
+ $('numberReport').innerHTML=`<h3>Número ${n} · ${c?'Coluna '+c:'Zero'}</h3><p>Encontrado ${inds.length} vez(es) no histórico. Cada ocorrência é examinada separadamente.</p>`+cards.map(x=>x.html).join('');
+}
+function pctLearn(){
+ if(rows.length<20)return null;
+ let cand=[];
+ const feature=(end,w)=>{
+  let a=[],dirs=[];
+  for(let j=end-w+1;j<=end;j++){
+   const d=delta(j);a.push(...d.map(v=>v/20));dirs.push(...d.map(v=>v>0.05?1:v< -0.05?-1:0));
+  }
+  a.push(...rows[end].p.map(v=>v/100));
+  return {values:a,directions:dirs};
+ };
+ for(let w=1;w<=5;w++)for(let end=w;end<rows.length-1;end++){
+  let a=feature(rows.length-1,w),b=feature(end,w);
+  if(a.values.length!==b.values.length)continue;
+  let numeric=Math.sqrt(a.values.reduce((s,x,i)=>s+(x-b.values[i])**2,0)/a.values.length);
+  let mismatches=a.directions.reduce((s,x,i)=>s+(x!==b.directions[i]?1:0),0);
+  let d=numeric*.7+(mismatches/Math.max(1,a.directions.length))*.3;
+  cand.push({d,change:delta(end+1),nextDirections:delta(end+1).map(v=>v>0.05?1:v< -0.05?-1:0)});
+ }
+ cand.sort((a,b)=>a.d-b.d);
+ if(!cand.length)return null;
+ let chosen=cand.slice(0,10),v=[0,0,0],ws=0;
+ chosen.forEach(x=>{let w=Math.exp(-Math.min(20,x.d*x.d*2));v=v.map((z,i)=>z+x.change[i]*w);ws+=w});
+ let change=v.map(x=>x/Math.max(ws,.0001)*.65);
+ let confidence=Math.min(.95,chosen.filter(x=>x.d<1).length/6*Math.exp(-chosen[0].d*.7));
+ return {p:norm(rows.at(-1).p.map((x,i)=>x+change[i])),confidence,best:chosen[0].d};
+}
+function renderHistory(){
+ $('count').textContent=rows.length;
+ $('transitions').textContent=Math.max(0,rows.length-1);
+ $('phase').textContent=rows.length<20?`Fase inicial: ${rows.length}/20 registros manuais.`:'Fase adaptativa percentual ativa: próximos percentuais calculados automaticamente com base no aprendizado.';
+ ['p1','p2','p3'].forEach(id=>$(id).disabled=rows.length>=20);
+ $('pctSuggest').disabled=rows.length>=20;
+ $('applyPct').disabled=rows.length>=20||!pctSuggestion;
+ $('clearPct').disabled=rows.length>=20;
+ $('pctDiagnostics').textContent=rows.length<20?'Aguardando completar 20 registros manuais.':'Base percentual ativa: '+rows.length+' rodadas e '+(rows.length-1)+' transições. As próximas rodadas recebem percentuais calculados automaticamente.';
+ $('history').innerHTML=rows.length?rows.map((r,i)=>{
+  let d=delta(i),c=col(r.number);
+  return `<tr><td>${rows.length-i}</td><td><b>${r.number}</b></td><td>${c?'C'+c:'Zero'}</td>${r.p.map(v=>`<td>${fmt(v)}%</td>`).join('')}<td>${i?d.map((v,k)=>`C${k+1} ${v>0?'+':''}${fmt(v)} pp`).join(' · '):'—'}</td><td>${i?alternationHtml(i):'Base inicial'}</td><td><span class="tag">${r.source||'Manual'}</span></td></tr>`;
+ }).reverse().join(''):'<tr><td colspan="9">Nenhum registro.</td></tr>';
+ $('undo').disabled=!rows.length;
+ $('historyCount').textContent=rows.length+' número(s)';
+ $('numberHistory').innerHTML=rows.length?rows.map((r,i)=>`<div class="ball ${i===rows.length-1?'latest':''}" title="Posição ${rows.length-i} · Coluna ${col(r.number)||'Zero'}">${r.number}</div>`).reverse().join(''):'<span class="hint">Os números inseridos aparecerão aqui.</span>';
+ updateNumberOptions();
+ renderTop();
+}
+function clearPct(){pctSuggestion=null;$('pctBox').classList.add('hidden');$('applyPct').disabled=true}
+$('save').onclick=()=>{
+ let n=Number($('number').value);
+ if(!Number.isInteger(n)||n<0||n>36){alert('Digite um número inteiro de 0 a 36.');return}
+ let p,source='Manual';
+ if(rows.length>=20){
+  const learned=pctLearn();
+  if(!learned){alert('Não foi possível calcular os percentuais automáticos com a base atual. Confira os 20 registros iniciais.');return}
+  p=learned.p;source='Automático (aprendido)';
+  ['p1','p2','p3'].forEach((id,i)=>$(id).value=fmt(p[i]));
+  updateBar();
+ }else{
+  p=['p1','p2','p3'].map(id=>Number($(id).value));
+  if(p.some(x=>!Number.isFinite(x)||x<0||x>100)||Math.abs(sum(p)-100)>.11){alert('Os percentuais devem somar 100%.');return}
+ }
+ const changes=rows.length?p.map((v,i)=>Math.round((v-rows[rows.length-1].p[i])*10)/10):[0,0,0];
+ const alternation=changes.map(v=>v>0.05?'SUBIU':v< -0.05?'DESCEU':'MANTEVE');
+ rows.push({number:n,p:p.map(x=>Math.round(x*10)/10),source,at:new Date().toISOString(),column:col(n),changes,alternation});
+ persist();$('number').value='';$('number').focus();clearPct();renderHistory();
+ $('reports').innerHTML='';lastReports=[];$('crossReport').textContent='Novo resultado registrado. Atualize os relatórios para recalcular.';
+};
+$('pctSuggest').onclick=()=>{
+ let m=pctLearn();
+ if(!m){alert('Registre as primeiras 20 rodadas manualmente para gerar a sugestão percentual.');return}
+ pctSuggestion=m;$('pctBox').classList.remove('hidden');
+ $('pctBox').textContent=`Sugestão: C1 ${fmt(m.p[0])}% · C2 ${fmt(m.p[1])}% · C3 ${fmt(m.p[2])}%. Confiança interna de correspondência: ${Math.round(m.confidence*100)}%.`;
+ $('applyPct').disabled=false;
+ ['p1','p2','p3'].forEach((id,i)=>$(id).value=fmt(m.p[i]));
+ updateBar();
+};
+$('applyPct').onclick=()=>{if(pctSuggestion){['p1','p2','p3'].forEach((id,i)=>$(id).value=fmt(pctSuggestion.p[i]));updateBar()}};
+$('clearPct').onclick=clearPct;
+$('runSelected').onclick=()=>{
+ const target=$('reportTarget').value;
+ if(target==='number'){analyzeChosenNumber();return}
+ buildReports(target);
+};
+$('reportTarget').onchange=()=>{$('numberSearchField').classList.toggle('hidden',$('reportTarget').value!=='number')};
+$('numberSearchField').classList.add('hidden');
+$('number').addEventListener('keydown',e=>{if(e.key==='Enter')$('save').click()});
+$('undo').onclick=()=>{
+ if(rows.length&&confirm('Desfazer a última rodada?')){
+  rows.pop();persist();clearPct();renderHistory();$('reports').innerHTML='';lastReports=[];$('crossReport').textContent='Atualize os relatórios novamente.';
+ }
+};
+function download(name,data,type){
+ let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+$('export').onclick=()=>download('historico_roleta_adaptativo.json',JSON.stringify({version:6,rows},null,2),'application/json');
+$('csv').onclick=()=>{
+ let a=['rodada;numero;coluna;c1;c2;c3;delta_c1;delta_c2;delta_c3;alternancia_c1;alternancia_c2;alternancia_c3;origem'];
+ rows.forEach((r,i)=>{
+  const d=delta(i);
+  a.push([i+1,r.number,col(r.number)||'Zero',...r.p.map(fmt),...d.map(fmt),...d.map(direction),r.source||'Manual'].join(';'));
+ });
+ download('historico_roleta.csv','\uFEFF'+a.join('\n'),'text/csv;charset=utf-8');
+};
+$('import').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{
+  let x=JSON.parse(await f.text()),a=Array.isArray(x)?x:x.rows;
+  if(!Array.isArray(a)||!a.every(valid))throw Error('Arquivo não contém registros válidos.');
+  if(confirm('Substituir o histórico atual por '+a.length+' registros?')){
+   rows=a;persist();renderHistory();alert('Importação concluída.');
+  }
+ }catch(err){alert('Erro ao importar: '+err.message)}
+ e.target.value='';
+};
+$('reset').onclick=()=>{
+ if(confirm('Apagar todos os registros salvos neste navegador?')){
+  rows=[];persist();clearPct();renderHistory();$('reports').innerHTML='';lastReports=[];
+  $('crossReport').textContent='Atualize os relatórios.';$('numberReport').classList.add('hidden');
+ }
+};
+['p1','p2','p3'].forEach(id=>$(id).addEventListener('input',updateBar));
+load();updateBar();renderHistory();
+if(rows.length>=20){
+ ['p1','p2','p3'].forEach(id=>$(id).disabled=true);
+ $('pctSuggest').disabled=true;$('applyPct').disabled=true;$('clearPct').disabled=true;
+}
+})();
+</script>
+</body>
+</html>
